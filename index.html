@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Assam Mods - Master Key Generator</title>
+    <!-- Firebase Legacy Web SDK v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root {
+            --bg-dark: #02040a;
+            --surface: #090d16;
+            --surface-card: #111827;
+            --neon-gold: #f59e0b;
+            --neon-blue: #00d2ff;
+            --neon-purple: #a855f7;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: var(--bg-dark); color: var(--text-main); padding: 20px; min-height: 100vh; }
+        
+        .container { 
+            background: var(--surface); max-width: 800px; margin: 30px auto; 
+            padding: 30px; border-radius: 16px; border: 1px solid rgba(245, 158, 11, 0.2);
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.05); 
+        }
+        
+        h2 { color: var(--neon-gold); text-align: center; margin-bottom: 25px; text-transform: uppercase; font-weight: 800; letter-spacing: 1px; text-shadow: 0 0 10px rgba(245,158,11,0.2); }
+        h3 { color: var(--neon-blue); margin-bottom: 15px; font-size: 18px; text-transform: uppercase; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        input, select, button { 
+            width: 100%; background: #040712; color: #fff; 
+            border: 1px solid rgba(245, 158, 11, 0.2); padding: 14px; 
+            border-radius: 8px; margin-bottom: 15px; outline: none; font-size: 14px; transition: all 0.3s;
+        }
+        input:focus, select:focus { border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0,210,255,0.1); }
+        
+        button { 
+            background: linear-gradient(135deg, var(--neon-gold), #d97706); 
+            color: #000; font-weight: bold; cursor: pointer; border: none; 
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        button:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(245,158,11,0.2); }
+        
+        .btn-purple { background: linear-gradient(135deg, var(--neon-purple), #7c3aed); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; }
+        
+        .panel-box { background: var(--surface-card); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.03); }
+        .output-box { background: #040712; border: 1px dashed var(--neon-blue); padding: 15px; border-radius: 8px; text-align: center; font-family: monospace; font-size: 16px; color: var(--neon-blue); font-weight: bold; margin-bottom: 15px; cursor: pointer; word-break: break-all; }
+        
+        .key-list { max-height: 250px; overflow-y: auto; background: #040712; padding: 10px; border-radius: 8px; }
+        .key-card { 
+            background: var(--surface-card); padding: 12px; margin-bottom: 8px; 
+            border-radius: 6px; display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid var(--neon-gold);
+        }
+        .key-card.expired { border-left-color: #ef4444; opacity: 0.5; }
+        
+        .badge { background: var(--neon-purple); color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; float: right; }
+        .log-txt { color: #10b981; font-weight: bold; text-align: center; font-size: 13px; min-height: 18px; margin-top: -5px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- OWNER VERIFICATION SECURE WALL -->
+    <div class="container" id="owner-gate">
+        <h2>Owner Security Gateway</h2>
+        <input type="password" id="owner-secret-pass" placeholder="Enter Your Supreme Owner Password">
+        <button onclick="unlockGeneratorGrid()">Verify Authority</button>
+    </div>
+
+    <!-- MAIN KEY GENERATOR INTERFACE -->
+    <div class="container" id="generator-grid" style="display:none;">
+        <h2>Admin Key Minting System</h2>
+        
+        <div class="grid-2">
+            <!-- LEFT PANEL: GENERATION MECHANISM -->
+            <div class="panel-box">
+                <h3>[1-4] Generate Admin Token</h3>
+                <input type="text" id="custom-prefix" placeholder="Key Prefix (e.g., ASSAM_AM)">
+                <div class="grid-2" style="gap:10px;">
+                    <input type="number" id="key-duration" placeholder="Duration">
+                    <select id="key-time-metric">
+                        <option value="h">Hours</option>
+                        <option value="d">Days</option>
+                        <option value="w">Weeks</option>
+                        <option value="m">Months</option>
+                    </select>
+                </div>
+                <button onclick="generateSingleAdminKey()">Mint Token</button>
+                <button class="btn-purple" style="margin-top:10px;" onclick="generateBulkAdminKeys()">[5] Bulk Mint (5 Keys)</button>
+            </div>
+            
+            <!-- RIGHT PANEL: LIVE DISPLAY & QUICK ACTIONS -->
+            <div class="panel-box" style="display: flex; flex-direction: column; justify-content: center;">
+                <h3>Generated Admin Key</h3>
+                <div class="output-box" id="latest-key-display" onclick="copyTokenToClipboard()">CLICK TO GENERATE</div>
+                <div class="log-txt" id="action-logger"></div>
+                <button class="btn-purple" onclick="exportKeysAsTxt()">[6] Export Keys to TXT</button>
+            </div>
+        </div>
+
+        <!-- SEARCH & FILTER TOOL -->
+        <div class="panel-box">
+            <h3>[7] Search & Active Registry <span class="badge" id="total-admin-counter">0 Active</span></h3>
+            <input type="text" id="key-search" placeholder="🔍 Search Admin Keys..." oninput="renderAdminKeysRegistry()">
+            <div class="key-list" id="admin-keys-bucket"></div>
+        </div>
+
+        <!-- TOTAL SYSTEM CLEANUP & GLOBAL TIME OPERATION -->
+        <div class="panel-box" style="border-color: rgba(239,68,68,0.3);">
+            <h3>System Utilities</h3>
+            <div class="grid-2">
+                <button onclick="extendAllAdminKeys()">[8] +7 Days To All Keys</button>
+                <button class="btn-purple" onclick="flushExpiredKeys()">[9] Purge Expired Keys</button>
+            </div>
+            <button class="btn-danger" style="margin-top:5px;" onclick="wipeAllAdminData()">[10] WIPE ALL ADMIN KEYS (FACTORY RESET)</button>
+        </div>
+    </div>
+
+    <script>
+        // आपका नया दिया हुआ फायरबेस यूआरएल
+        const firebaseConfig = { databaseURL: "https://team-assam-admin-adminskey-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        let fetchedAdminKeys = {};
+
+        // ओनर पासवर्ड ऑथेंटिकेशन
+        function unlockGeneratorGrid() {
+            const pass = document.getElementById("owner-secret-pass").value.trim();
+            // सुरक्षा के लिए डिफ़ॉल्ट मास्टर ओनर पासवर्ड "owner123" रखा है, इसे आप चाहें तो बदल सकते हैं।
+            if(pass === "owner123") {
+                document.getElementById("owner-gate").style.display = "none";
+                document.getElementById("generator-grid").style.display = "block";
+                startRealtimeSync();
+            } else { alert("Access Denied! Incorrect Owner Password."); }
+        }
+
+        function startRealtimeSync() {
+            db.ref("admin_keys").on("value", (snap) => {
+                fetchedAdminKeys = snap.val() || {};
+                renderAdminKeysRegistry();
+            });
+        }
+
+        // [FEATURE 1, 2, 3, 4] SINGLE ADMIN KEY MINTING WITH CUSTOM PREFIX & METRICS
+        function generateSingleAdminKey() {
+            const prefix = document.getElementById("custom-prefix").value.trim() || "ASSAM_ADMIN";
+            const duration = parseInt(document.getElementById("key-duration").value);
+            const metric = document.getElementById("key-time-metric").value;
+
+            if(!duration) { alert("Please input duration!"); return; }
+
+            let seconds = duration * 3600; // default hours
+            if(metric === "d") seconds = duration * 86400;
+            if(metric === "w") seconds = duration * 86400 * 7;
+            if(metric === "m") seconds = duration * 86400 * 30;
+
+            const finalExpiryEpoch = Math.floor(Date.now() / 1000) + seconds;
+            const randomString = Math.random().toString(36).substring(2, 7).toUpperCase();
+            const secureToken = `${prefix}_${randomString}`;
+
+            db.ref("admin_keys/" + secureToken).set(finalExpiryEpoch).then(() => {
+                document.getElementById("latest-key-display").innerText = secureToken;
+                showLog("Token deployed to cloud database!");
+            });
+        }
+
+        // [FEATURE 5] BULK GENERATION ENGINE
+        function generateBulkAdminKeys() {
+            let log = "";
+            for(let i=0; i<5; i++) {
+                let randomToken = "BULK_ADM_" + Math.random().toString(36).substring(2, 7).toUpperCase();
+                let oneWeekExpiry = Math.floor(Date.now() / 1000) + (86400 * 7); // Default 7 Days
+                db.ref("admin_keys/" + randomToken).set(oneWeekExpiry);
+            }
+            showLog("5 Bulk Keys Added Successfully!");
+        }
+
+        // [FEATURE 6] EXPORT AS TEXT FILE
+        function exportKeysAsTxt() {
+            let fileContent = "TEAM ASSAM SUPREME ADMIN KEYS LIST:\n====================================\n\n";
+            Object.keys(fetchedAdminKeys).forEach(k => {
+                let exp = new Date(fetchedAdminKeys[k] * 1000).toLocaleString();
+                fileContent += `Key: ${k} | Expires: ${exp}\n`;
+            });
+            let blob = new Blob([fileContent], {type: "text/plain"});
+            let link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Admin_Master_Keys.txt";
+            link.click();
+        }
+
+        // [FEATURE 7] LIVE SEARCH & FILTERS WITH REGISTRY RENDERER
+        function renderAdminKeysRegistry() {
+            const bucket = document.getElementById("admin-keys-bucket");
+            const searchVal = document.getElementById("key-search").value.toLowerCase().trim();
+            bucket.innerHTML = "";
+            let currentActiveCount = 0;
+            const nowEpoch = Math.floor(Date.now() / 1000);
+
+            Object.keys(fetchedAdminKeys).forEach(token => {
+                if(token.toLowerCase().includes(searchVal)) {
+                    currentActiveCount++;
+                    const expSeconds = fetchedAdminKeys[token];
+                    const isExpired = nowEpoch > expSeconds;
+                    const readableDate = new Date(expSeconds * 1000).toLocaleString();
+
+                    const card = document.createElement("div");
+                    card.className = `key-card ${isExpired ? 'expired' : ''}`;
+                    card.innerHTML = `
+                        <div>
+                            <strong style="color:#fff;">${token}</strong>
+                            <div style="font-size:11px; color:var(--text-sub); margin-top:3px;">Ends: ${readableDate} ${isExpired ? '<span style="color:#ef4444;">(EXPIRED)</span>' : ''}</div>
+                        </div>
+                        <button class="btn-danger" style="width:auto; padding:5px 10px; margin:0; font-size:11px;" onclick="deleteSingleAdminKey('${token}')">Revoke</button>
+                    `;
+                    bucket.appendChild(card);
+                }
+            });
+            document.getElementById("total-admin-counter").innerText = `${currentActiveCount} Total Loaded`;
+        }
+
+        function deleteSingleAdminKey(token) { if(confirm("Revoke this Admin Key?")) db.ref("admin_keys/" + token).remove(); }
+
+        // [FEATURE 8] MASS TIME EXTENSION
+        function extendAllAdminKeys() {
+            if(confirm("Add +7 Days validity to all listed Admin Keys?")) {
+                Object.keys(fetchedAdminKeys).forEach(token => {
+                    let oldExp = fetchedAdminKeys[token];
+                    db.ref("admin_keys/" + token).set(oldExp + (86400 * 7));
+                });
+                showLog("All keys validity extended!");
+            }
+        }
+
+        // [FEATURE 9] PURGE EXPIRED KEYS (CLEANER)
+        function flushExpiredKeys() {
+            const now = Math.floor(Date.now() / 1000);
+            let purged = 0;
+            Object.keys(fetchedAdminKeys).forEach(token => {
+                if(now > fetchedAdminKeys[token]) {
+                    db.ref("admin_keys/" + token).remove();
+                    purged++;
+                }
+            });
+            alert(`Purged ${purged} expired admin tokens from database.`);
+        }
+
+        // [FEATURE 10] HARD RESET (WIPE)
+        function wipeAllAdminData() {
+            if(confirm("🚨 WARNING: This will permanently delete ALL Admin Keys from the database! Proceed?")) {
+                db.ref("admin_keys").remove().then(() => {
+                    showLog("Database wiped completely!");
+                });
+            }
+        }
+
+        // क्लियपबोर्ड कॉपी हेल्पर
+        function copyTokenToClipboard() {
+            const txt = document.getElementById("latest-key-display").innerText;
+            if(txt === "CLICK TO GENERATE") return;
+            navigator.clipboard.writeText(txt);
+            showLog("Copied to clipboard!");
+        }
+
+        function showLog(msg) {
+            const l = document.getElementById("action-logger");
+            l.innerText = msg;
+            setTimeout(() => l.innerText = "", 3000);
+        }
+    </script>
+</body>
+</html>
